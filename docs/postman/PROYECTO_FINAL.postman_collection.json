@@ -1,22 +1,30 @@
 {
   "info": {
-    "name": "PROYECTO_FINAL - Abarrotes Express",
-    "description": "Pruebas de los endpoints de DummyJSON usados por la aplicación. Ejecutar primero el login.",
+    "name": "PROYECTO_FINAL - Abarrotes Express (API propia)",
+    "description": "Pruebas de la API Node.js conectada a SQL Server. Primero iniciar el backend (npm start) y ejecutar el registro o el login.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://dummyjson.com"
+      "value": "http://localhost:3000/api"
     },
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "correo",
+      "value": "prueba@correo.com"
+    },
+    {
+      "key": "productoId",
+      "value": "1"
     }
   ],
   "item": [
     {
-      "name": "1. Login correcto",
+      "name": "0. Salud (API y base de datos)",
       "event": [
         {
           "listen": "test",
@@ -24,9 +32,42 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Base conectada', function () { pm.expect(pm.response.json().baseDeDatos).to.eql('AbarrotesExpress'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/salud",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "salud"
+          ]
+        },
+        "description": "Comprueba que la API responde y que hay conexión con SQL Server.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "1. Registro",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 201', function () { pm.response.to.have.status(201); });",
               "const json = pm.response.json();",
-              "pm.test('Devuelve token', function () { pm.expect(json.accessToken || json.token).to.be.a('string'); });",
-              "pm.collectionVariables.set('token', json.accessToken || json.token);"
+              "pm.test('Devuelve token y usuario', function () { pm.expect(json.token).to.be.a('string'); pm.expect(json.usuario.correo).to.be.a('string'); });",
+              "pm.collectionVariables.set('token', json.token);",
+              "pm.collectionVariables.set('correo', json.usuario.correo);"
             ]
           }
         }
@@ -40,29 +81,78 @@
           }
         ],
         "url": {
-          "raw": "{{baseUrl}}/auth/login",
+          "raw": "{{baseUrl}}/auth/registro",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
             "auth",
-            "login"
+            "registro"
           ]
         },
-        "description": "Inicia sesión y guarda el token en la variable de colección.",
+        "description": "Crea una cuenta nueva. El correo usa la marca de tiempo para ser único en cada ejecución.",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"emilys\",\n  \"password\": \"emilyspass\",\n  \"expiresInMins\": 1440\n}",
+          "raw": "{\n  \"nombre\": \"Prueba\",\n  \"apellido\": \"Postman\",\n  \"correo\": \"prueba{{$timestamp}}@correo.com\",\n  \"password\": \"secreto123\"\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       }
     },
     {
-      "name": "2. Login con contraseña incorrecta",
+      "name": "2. Registro con correo repetido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/registro",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "registro"
+          ]
+        },
+        "description": "Caso de error: la app muestra 'Ya existe una cuenta con ese correo'.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Prueba\",\n  \"apellido\": \"Postman\",\n  \"correo\": \"{{correo}}\",\n  \"password\": \"secreto123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "3. Registro con datos inválidos",
       "event": [
         {
           "listen": "test",
@@ -83,6 +173,55 @@
           }
         ],
         "url": {
+          "raw": "{{baseUrl}}/auth/registro",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "registro"
+          ]
+        },
+        "description": "Caso de error: contraseña de menos de 6 caracteres.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Prueba\",\n  \"apellido\": \"Postman\",\n  \"correo\": \"otro@correo.com\",\n  \"password\": \"123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "4. Login correcto",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Devuelve token', function () { pm.expect(json.token).to.be.a('string'); });",
+              "pm.collectionVariables.set('token', json.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
           "raw": "{{baseUrl}}/auth/login",
           "host": [
             "{{baseUrl}}"
@@ -92,20 +231,69 @@
             "login"
           ]
         },
-        "description": "Caso de error: la app muestra 'Usuario o contraseña incorrectos'.",
+        "description": "Inicia sesión y guarda el token.",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"username\": \"emilys\",\n  \"password\": \"incorrecta\"\n}",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"password\": \"secreto123\"\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
+        },
+        "auth": {
+          "type": "noauth"
         }
       }
     },
     {
-      "name": "3. Usuario actual (protegido)",
+      "name": "5. Login con contraseña incorrecta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 401', function () { pm.response.to.have.status(401); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "auth",
+            "login"
+          ]
+        },
+        "description": "Caso de error: la app muestra 'Correo o contraseña incorrectos'.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"password\": \"incorrecta\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "6. Usuario actual (protegido)",
       "event": [
         {
           "listen": "test",
@@ -113,7 +301,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
-              "pm.test('Tiene username', function () { pm.expect(pm.response.json().username).to.eql('emilys'); });"
+              "pm.test('Devuelve el correo', function () { pm.expect(pm.response.json().usuario.correo).to.eql(pm.collectionVariables.get('correo')); });"
             ]
           }
         }
@@ -145,7 +333,7 @@
       }
     },
     {
-      "name": "4. Usuario actual sin token",
+      "name": "7. Usuario actual sin token",
       "event": [
         {
           "listen": "test",
@@ -170,14 +358,14 @@
             "me"
           ]
         },
-        "description": "Caso de error: sin token el servidor responde 401 y la app vuelve al login.",
+        "description": "Caso de error: sin token responde 401 y la app vuelve al login.",
         "auth": {
           "type": "noauth"
         }
       }
     },
     {
-      "name": "5. Productos de abarrotes",
+      "name": "8. Categorías",
       "event": [
         {
           "listen": "test",
@@ -185,9 +373,7 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
-              "const json = pm.response.json();",
-              "pm.test('Tiene lista de productos', function () { pm.expect(json.products).to.be.an('array').that.is.not.empty; });",
-              "pm.test('Cada producto tiene id, title y price', function () { json.products.forEach(function (p) { pm.expect(p).to.have.property('id'); pm.expect(p).to.have.property('title'); pm.expect(p).to.have.property('price'); }); });"
+              "pm.test('Hay categorías', function () { pm.expect(pm.response.json().categorias).to.be.an('array').that.is.not.empty; });"
             ]
           }
         }
@@ -196,23 +382,261 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "{{baseUrl}}/products/category/groceries?limit=100",
+          "raw": "{{baseUrl}}/categorias",
           "host": [
             "{{baseUrl}}"
           ],
           "path": [
-            "products",
-            "category",
-            "groceries"
-          ],
-          "query": [
-            {
-              "key": "limit",
-              "value": "100"
-            }
+            "categorias"
           ]
         },
-        "description": "Catálogo que muestra la pantalla principal."
+        "description": "Lista de categorías en español.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "9. Productos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
+              "const json = pm.response.json();",
+              "pm.test('Hay productos', function () { pm.expect(json.productos).to.be.an('array').that.is.not.empty; });",
+              "pm.test('Campos en español', function () { json.productos.forEach(function (p) { pm.expect(p).to.have.property('nombre'); pm.expect(p).to.have.property('precio'); pm.expect(p).to.have.property('existencias'); }); });",
+              "pm.collectionVariables.set('productoId', json.productos[0].id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/productos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos"
+          ]
+        },
+        "description": "Catálogo completo en español que muestra la pantalla principal.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "10. Detalle de producto con especificaciones",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Tiene especificaciones', function () { pm.expect(pm.response.json().producto.especificaciones).to.be.an('array').that.is.not.empty; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/productos/{{productoId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos",
+            "{{productoId}}"
+          ]
+        },
+        "description": "Producto con su lista de especificaciones (pantalla de detalle).",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "11. Buscar productos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/productos?q=leche",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "productos?q=leche"
+          ]
+        },
+        "description": "Búsqueda por nombre, marca o categoría.",
+        "auth": {
+          "type": "noauth"
+        }
+      }
+    },
+    {
+      "name": "12. Crear pedido",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Devuelve folio', function () { pm.expect(pm.response.json().pedido.folio).to.match(/^AB-/); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pedidos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pedidos"
+          ]
+        },
+        "description": "Registra un pedido y descuenta existencias en SQL Server.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productoId\": {{productoId}},\n      \"cantidad\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "13. Crear pedido sin existencias suficientes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 409', function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/pedidos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pedidos"
+          ]
+        },
+        "description": "Caso de error: la cantidad supera las existencias.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productoId\": {{productoId}},\n      \"cantidad\": 99\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "14. Mis pedidos",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Código 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Hay pedidos', function () { pm.expect(pm.response.json().pedidos).to.be.an('array').that.is.not.empty; });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/pedidos",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "pedidos"
+          ]
+        },
+        "description": "Historial del usuario autenticado.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
       }
     }
   ]

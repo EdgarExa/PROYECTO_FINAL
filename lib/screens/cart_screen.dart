@@ -2,16 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/formatters.dart';
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/orders_provider.dart';
+import '../providers/product_provider.dart';
 import '../widgets/cart_item_tile.dart';
 
 /// Carrito de compras: lista de líneas, total y confirmación del pedido.
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
-  /// Pide confirmación, registra el pedido (simulado) y vacía el carrito.
+  /// Pide confirmación, registra el pedido en el servidor (SQL Server) y
+  /// vacía el carrito.
   Future<void> _confirmarPedido(BuildContext context) async {
     final carrito = context.read<CartProvider>();
+    final auth = context.read<AuthProvider>();
+    final pedidos = context.read<OrdersProvider>();
+    final productos = context.read<ProductProvider>();
+    final mensajero = ScaffoldMessenger.of(context);
+
     final total = carrito.total;
     final articulos = carrito.totalArticulos;
 
@@ -36,16 +45,30 @@ class CartScreen extends StatelessWidget {
 
     if (confirmado != true || !context.mounted) return;
 
-    // La API de prueba no guarda pedidos, así que el folio se genera localmente.
-    final folio = 'AB-${DateTime.now().millisecondsSinceEpoch % 1000000}';
+    final pedido = await pedidos.crearPedido(auth.token ?? '', carrito.items);
+    if (!context.mounted) return;
+
+    if (pedido == null) {
+      mensajero.showSnackBar(SnackBar(
+        content: Text(pedidos.error ?? 'No se pudo registrar el pedido.'),
+      ));
+      // Si el token ya no sirve, se pide iniciar sesión otra vez.
+      if (pedidos.sesionExpirada) await auth.cerrarSesion();
+      // Si faltaron existencias, se actualiza el catálogo para ver el stock real.
+      productos.cargarProductos();
+      return;
+    }
+
     carrito.vaciar();
+    productos.cargarProductos(); // refleja las existencias descontadas
 
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.check_circle, size: 48, color: Colors.green),
+        icon: Icon(Icons.check_circle, size: 48, color: Theme.of(ctx).colorScheme.primary),
         title: const Text('Pedido registrado'),
-        content: Text('Tu folio es $folio.\nTotal: ${formatearPrecio(total)}'),
+        content: Text(
+            'Tu folio es ${pedido.folio}.\nTotal: ${formatearPrecio(pedido.total)}'),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(ctx),
@@ -59,6 +82,7 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final carrito = context.watch<CartProvider>();
+    final enviando = context.select<OrdersProvider, bool>((o) => o.enviando);
     final tema = Theme.of(context);
 
     return Scaffold(
@@ -122,8 +146,17 @@ class CartScreen extends StatelessWidget {
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton(
-                            onPressed: () => _confirmarPedido(context),
-                            child: const Text('Confirmar pedido'),
+                            onPressed: enviando
+                                ? null
+                                : () => _confirmarPedido(context),
+                            child: enviando
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Text('Confirmar pedido'),
                           ),
                         ),
                       ],

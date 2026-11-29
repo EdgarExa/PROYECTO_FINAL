@@ -126,16 +126,21 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
 
     final productos = provider.productos;
+    // Columnas según el ancho: 1 en pantallas muy angostas, 2 en teléfonos
+    // y más en pantallas anchas (tableta, navegador).
+    final ancho = MediaQuery.sizeOf(context).width;
+    final columnas =
+        ancho < 340 ? 1 : (ancho / 190).floor().clamp(2, 6).toInt();
     return RefreshIndicator(
       onRefresh: provider.cargarProductos,
       child: GridView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columnas,
           mainAxisSpacing: 12,
           crossAxisSpacing: 12,
-          childAspectRatio: 0.68,
+          mainAxisExtent: 270,
         ),
         itemCount: productos.length,
         itemBuilder: (_, i) => ProductCard(producto: productos[i]),

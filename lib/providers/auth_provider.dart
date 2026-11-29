@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
+import '../models/auth_session.dart';
 import '../services/api_exception.dart';
 import '../services/api_service.dart';
 import '../services/storage_service.dart';
@@ -8,7 +9,8 @@ import '../services/storage_service.dart';
 /// Estado de la sesión. Decide qué pantalla se muestra al abrir la app.
 enum AuthStatus { desconocido, autenticado, noAutenticado }
 
-/// Maneja el inicio y cierre de sesión y la restauración de la sesión guardada.
+/// Maneja el registro, el inicio y cierre de sesión y la restauración de la
+/// sesión guardada.
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._api, this._storage);
 
@@ -62,12 +64,33 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Inicia sesión. Devuelve true si fue exitoso; si no, [error] contiene el motivo.
-  Future<bool> iniciarSesion(String usuario, String password) async {
+  Future<bool> iniciarSesion(String correo, String password) {
+    return _autenticar(() => _api.iniciarSesion(correo, password));
+  }
+
+  /// Crea una cuenta nueva y deja la sesión iniciada.
+  Future<bool> registrar({
+    required String nombre,
+    required String apellido,
+    required String correo,
+    required String password,
+  }) {
+    return _autenticar(() => _api.registrar(
+          nombre: nombre,
+          apellido: apellido,
+          correo: correo,
+          password: password,
+        ));
+  }
+
+  /// Lógica común de registro e inicio de sesión: pide la sesión al servidor,
+  /// la guarda en el dispositivo y actualiza el estado.
+  Future<bool> _autenticar(Future<AuthSession> Function() accion) async {
     _cargando = true;
     _error = null;
     notifyListeners();
     try {
-      final sesion = await _api.login(usuario, password);
+      final sesion = await accion();
       _token = sesion.token;
       _usuario = sesion.user;
       await _storage.guardarSesion(sesion.token, sesion.user);
@@ -80,6 +103,13 @@ class AuthProvider extends ChangeNotifier {
       _cargando = false;
       notifyListeners();
     }
+  }
+
+  /// Quita el mensaje de error (al cambiar entre las pantallas de login y registro).
+  void limpiarError() {
+    if (_error == null) return;
+    _error = null;
+    notifyListeners();
   }
 
   /// Cierra la sesión y borra los datos guardados.

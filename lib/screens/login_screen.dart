@@ -3,13 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../core/constants.dart';
 import '../providers/auth_provider.dart';
+import 'register_screen.dart';
 
 /// Pantalla de inicio de sesión.
 ///
-/// Flujo: validar formulario -> AuthProvider.iniciarSesion -> POST /auth/login.
+/// Flujo: validar formulario -> AuthProvider.iniciarSesion -> POST /api/auth/login.
 /// Si el servidor acepta las credenciales, AuthProvider cambia su estado y
 /// AuthGate (en main.dart) reemplaza esta pantalla por la tienda; por eso aquí
-/// no hay ninguna llamada a Navigator.
+/// no hay ninguna llamada a Navigator para entrar a la app.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -19,13 +20,15 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _usuarioCtrl = TextEditingController();
+  final _correoCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _ocultarPassword = true;
 
+  static final RegExp _regexCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
   @override
   void dispose() {
-    _usuarioCtrl.dispose();
+    _correoCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
   }
@@ -35,12 +38,14 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     await context
         .read<AuthProvider>()
-        .iniciarSesion(_usuarioCtrl.text.trim(), _passwordCtrl.text);
+        .iniciarSesion(_correoCtrl.text.trim(), _passwordCtrl.text);
   }
 
-  void _usarCredencialesDemo() {
-    _usuarioCtrl.text = AppConstants.usuarioDemo;
-    _passwordCtrl.text = AppConstants.passwordDemo;
+  void _irARegistro() {
+    context.read<AuthProvider>().limpiarError();
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const RegisterScreen()),
+    );
   }
 
   @override
@@ -77,16 +82,22 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
-                      controller: _usuarioCtrl,
+                      controller: _correoCtrl,
+                      keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
                       decoration: const InputDecoration(
-                        labelText: 'Usuario',
-                        prefixIcon: Icon(Icons.person_outline),
+                        labelText: 'Correo electrónico',
+                        prefixIcon: Icon(Icons.email_outlined),
                       ),
-                      validator: (valor) => (valor == null || valor.trim().isEmpty)
-                          ? 'Escribe tu usuario'
-                          : null,
+                      validator: (valor) {
+                        final texto = valor?.trim() ?? '';
+                        if (texto.isEmpty) return 'Escribe tu correo';
+                        if (!_regexCorreo.hasMatch(texto)) {
+                          return 'Escribe un correo válido';
+                        }
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -108,15 +119,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               () => _ocultarPassword = !_ocultarPassword),
                         ),
                       ),
-                      validator: (valor) {
-                        if (valor == null || valor.isEmpty) {
-                          return 'Escribe tu contraseña';
-                        }
-                        if (valor.length < 4) {
-                          return 'La contraseña es demasiado corta';
-                        }
-                        return null;
-                      },
+                      validator: (valor) => (valor == null || valor.isEmpty)
+                          ? 'Escribe tu contraseña'
+                          : null,
                     ),
                     if (auth.error != null) ...[
                       const SizedBox(height: 16),
@@ -149,8 +154,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: _usarCredencialesDemo,
-                      child: const Text('Usar credenciales de prueba'),
+                      onPressed: auth.cargando ? null : _irARegistro,
+                      child: const Text('¿No tienes cuenta? Regístrate'),
                     ),
                   ],
                 ),

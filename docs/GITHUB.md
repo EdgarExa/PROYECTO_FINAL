@@ -42,23 +42,13 @@ fix: evitar que la cantidad supere el stock
 docs: actualizar README con instrucciones de instalación
 ```
 
-## Colaboradores
+## Autor
 
 | Integrante | Número de control |
 |---|---|
 | Edgar Axel Sandoval Hernández (propietario del repositorio) | 22620093 |
-| Yeni Daniela Ojeda Gómez | C22620155 |
 
-Para agregar a un colaborador: repositorio, Settings, Collaborators, Add people, escribir su usuario de GitHub y enviar la invitación. La persona debe aceptarla desde su correo o desde GitHub.
-
-## Reparto de trabajo sugerido
-
-| Integrante | Módulo |
-|---|---|
-| Edgar Axel | Núcleo, servicios y autenticación: `core/`, `ApiService`, `AuthProvider`, login, perfil y colección de Postman |
-| Yeni Daniela | Catálogo y carrito: `ProductProvider`, `CartProvider`, `StorageService`, pantallas de catálogo, detalle y carrito, y diseño en Figma |
-
-Las pruebas y la documentación se reparten entre ambos.
+Si en el futuro se suma otra persona: repositorio, Settings, Collaborators, Add people, escribir su usuario de GitHub y enviar la invitación.
 
 ## Resolución de conflictos
 

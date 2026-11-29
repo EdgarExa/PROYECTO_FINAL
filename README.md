@@ -4,37 +4,51 @@ Aplicación móvil (Abarrotes Express) para una tienda de abarrotes, desarrollad
 
 ## Funcionalidades
 
-- Inicio de sesión contra una API real (`POST /auth/login`) con validación de formulario.
-- Sesión persistente: al abrir la app se valida el token guardado (`GET /auth/me`).
-- Catálogo de abarrotes (`GET /products/category/groceries`) con búsqueda, filtros por etiqueta y ordenamiento.
-- Detalle de producto con selector de cantidad y control de existencias.
-- Carrito con persistencia local, descuentos, total y confirmación de pedido con folio.
+- Registro de cuentas e inicio de sesión con correo y contraseña (la contraseña se guarda con hash bcrypt en SQL Server).
+- Sesión persistente: al abrir la app se valida el token guardado (`GET /api/auth/me`).
+- Catálogo de abarrotes en español con búsqueda, filtros por categoría y ordenamiento.
+- Detalle de producto con especificaciones (contenido, marca, origen, conservación, caducidad) y selector de cantidad.
+- Carrito con persistencia local, descuentos y total.
+- Pedidos guardados en SQL Server: descuentan existencias, generan folio y aparecen en el historial "Mis pedidos".
 - Perfil de usuario y cierre de sesión.
-- Manejo de errores: sin internet, tiempo agotado, credenciales inválidas y sesión expirada.
+- Manejo de errores: sin conexión, tiempo agotado, credenciales inválidas, correo repetido, existencias insuficientes y sesión expirada.
+
+## Arquitectura
+
+```
+App Flutter  --HTTP/JSON-->  API Node.js + Express (backend/)  -->  SQL Server (SSMS)
+```
+
+La app nunca se conecta directo a la base de datos: lo hace la API, que valida los datos, protege las rutas con token JWT y usa consultas parametrizadas.
 
 ## Tecnologías y librerías
 
-| Librería | Uso |
-|---|---|
-| `provider` | Manejo de estado (autenticación, catálogo y carrito) |
-| `http` | Consumo de la API REST |
-| `shared_preferences` | Persistencia local de sesión y carrito |
-| `intl` | Formato de moneda en pesos mexicanos |
+| Parte | Librería | Uso |
+|---|---|---|
+| App | `provider` | Manejo de estado (autenticación, catálogo, carrito y pedidos) |
+| App | `http` | Consumo de la API REST |
+| App | `shared_preferences` | Persistencia local de sesión y carrito |
+| App | `intl` | Formato de moneda en pesos mexicanos y de fechas |
+| API | `express` | Servidor y rutas HTTP |
+| API | `mssql` | Conexión con SQL Server |
+| API | `bcryptjs` | Hash de contraseñas |
+| API | `jsonwebtoken` | Tokens de sesión (JWT) |
+| API | `cors`, `dotenv` | Acceso desde la app web y variables de entorno |
 
 ## Requisitos
 
 - Flutter 3.22 o superior (Dart 3.3 o superior)
-- Android Studio con un emulador Android (AVD) configurado
-- Conexión a internet en el emulador
+- Node.js 18 o superior
+- SQL Server (Express o Developer) y SQL Server Management Studio
+- Un dispositivo para probar: Chrome, teléfono Android o emulador
 
-## Instalación
+## Puesta en marcha
 
-```bash
-git clone https://github.com/EdgarExa/PROYECTO_FINAL.git
-cd PROYECTO_FINAL
-flutter pub get
-flutter run
-```
+1. **Base de datos:** ejecutar en SSMS `database/01_crear_base_de_datos.sql` y después `database/02_datos_iniciales.sql`.
+2. **API:** en `backend/`, copiar `.env.example` como `.env`, ajustar los datos de SQL Server y ejecutar `npm install` y `npm start`.
+3. **App:** en la raíz del proyecto, `flutter pub get` y `flutter run`.
+
+La guía completa, con la configuración de SQL Server, el teléfono real y los problemas comunes, está en [docs/CONEXION_SQL_SERVER.md](docs/CONEXION_SQL_SERVER.md).
 
 Si el repositorio no incluye las carpetas `android/` e `ios/`, genéralas con:
 
@@ -42,47 +56,36 @@ Si el repositorio no incluye las carpetas `android/` e `ios/`, genéralas con:
 flutter create . --org mx.edu.proyectofinal --project-name proyecto_final
 ```
 
-Para compilar en modo release, el archivo `android/app/src/main/AndroidManifest.xml` debe declarar el permiso de internet antes de la etiqueta `<application>`:
-
-```xml
-<uses-permission android:name="android.permission.INTERNET"/>
-```
-
-## Credenciales de prueba
-
-| Usuario | Contraseña |
-|---|---|
-| `emilys` | `emilyspass` |
-
-La pantalla de inicio de sesión incluye el botón "Usar credenciales de prueba".
-
 ## Estructura del proyecto
 
 ```
-lib/
+lib/                          App Flutter
   main.dart                   Punto de entrada, providers y AuthGate
-  core/                       Constantes, tema y formateadores
-  models/                     Product, AppUser, CartItem, AuthSession
+  core/                       Constantes, tema, formateadores y estilos por categoría
+  models/                     Product, AppUser, CartItem, Pedido, AuthSession
   services/                   ApiService, StorageService, ApiException
-  providers/                  AuthProvider, ProductProvider, CartProvider
-  screens/                    Pantallas de la aplicación
+  providers/                  AuthProvider, ProductProvider, CartProvider, OrdersProvider
+  screens/                    Splash, login, registro, catálogo, detalle, carrito, pedidos y perfil
   widgets/                    Componentes reutilizables
+backend/                      API Node.js (Express + mssql)
+database/                     Scripts SQL de la base de datos
 test/                         Pruebas unitarias
-docs/                         Documentación adicional
+docs/                         Guías, colección de Postman y diseño de Figma
 ```
 
-## Arquitectura
+## Endpoints de la API
 
-Se separa en capas para que cada archivo tenga una sola responsabilidad:
-
-1. **Servicios**: hablan con el exterior (API y almacenamiento local).
-2. **Modelos**: representan los datos y los convierten desde y hacia JSON.
-3. **Providers**: contienen la lógica de negocio y notifican a la interfaz.
-4. **Pantallas y widgets**: solo dibujan el estado y envían acciones al provider.
-
-## API utilizada
-
-Se consume [DummyJSON](https://dummyjson.com). Los precios llegan en dólares y la app los convierte a pesos con una tasa fija definida en `lib/core/constants.dart`. La API es de pruebas: no almacena pedidos, por lo que el folio se genera en el dispositivo.
+| Método | Ruta | Descripción | Requiere token |
+|---|---|---|---|
+| GET | `/api/salud` | Estado de la API y de la base de datos | No |
+| POST | `/api/auth/registro` | Crear cuenta | No |
+| POST | `/api/auth/login` | Iniciar sesión | No |
+| GET | `/api/auth/me` | Datos del usuario | Sí |
+| GET | `/api/categorias` | Categorías | No |
+| GET | `/api/productos` | Catálogo (admite `?q=` y `?categoria=`) | No |
+| GET | `/api/productos/:id` | Detalle con especificaciones | No |
+| POST | `/api/pedidos` | Registrar un pedido | Sí |
+| GET | `/api/pedidos` | Historial de pedidos | Sí |
 
 ## Pruebas de la API con Postman
 
@@ -111,16 +114,11 @@ dart doc .
 
 El flujo de ramas, convenciones de commits y revisión de código está descrito en [docs/GITHUB.md](docs/GITHUB.md).
 
-## Datos académicos
-
-Tecnológico Nacional de México, Instituto Tecnológico de Tlaxiaco. Ingeniería en Sistemas Computacionales, 7.º semestre (7US). Asignatura: Desarrollo de Aplicaciones Móviles. Docente: Ing. Vásquez Martínez Josué Israel.
-
 ## Autores
 
 | Nombre | Número de control |
 |---|---|
 | Edgar Axel Sandoval Hernández | 22620093 |
-| Yeni Daniela Ojeda Gómez | C22620155 |
 
 ## Licencia
 

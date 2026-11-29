@@ -5,6 +5,7 @@ import 'core/constants.dart';
 import 'core/theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/orders_provider.dart';
 import 'providers/product_provider.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
@@ -39,6 +40,9 @@ class TiendaAbarrotesApp extends StatelessWidget {
         ChangeNotifierProvider<ProductProvider>(
           create: (ctx) => ProductProvider(ctx.read<ApiService>()),
         ),
+        ChangeNotifierProvider<OrdersProvider>(
+          create: (ctx) => OrdersProvider(ctx.read<ApiService>()),
+        ),
         ChangeNotifierProvider<CartProvider>(
           create: (ctx) =>
               CartProvider(ctx.read<StorageService>())..cargar(),
@@ -49,6 +53,17 @@ class TiendaAbarrotesApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.claro,
         home: const AuthGate(),
+        // En pantallas anchas (navegador, escritorio) la app se muestra como
+        // una columna de teléfono centrada. En un teléfono real no cambia nada.
+        builder: (context, child) => ColoredBox(
+          color: const Color(0xFFE5E7EB),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }

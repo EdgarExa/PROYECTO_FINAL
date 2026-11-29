@@ -35,11 +35,15 @@ class CartItemTile extends StatelessWidget {
         leading: SizedBox(
           width: 56,
           height: 56,
-          child: ProductImage(url: producto.thumbnail),
+          child: ProductImage(
+            url: producto.thumbnail,
+            categoria: producto.category,
+          ),
         ),
         title: Text(producto.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        isThreeLine: true,
         subtitle: Text(
-          '${formatearPrecio(producto.precioFinal)} c/u  |  '
+          '${formatearPrecio(producto.precioFinal)} c/u\n'
           'Subtotal: ${formatearPrecio(item.subtotal)}',
         ),
         trailing: Row(

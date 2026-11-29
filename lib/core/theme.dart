@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  static const Color _colorBase = Color(0xFF2E7D32);
+  static const Color _colorBase = Color(0xFF1565C0);
 
-  /// Tema claro con la paleta verde de la tienda.
+  /// Tema claro con la paleta azul de la tienda.
   static ThemeData get claro {
     final esquema = ColorScheme.fromSeed(seedColor: _colorBase);
     return ThemeData(

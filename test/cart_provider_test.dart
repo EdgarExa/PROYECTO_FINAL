@@ -14,14 +14,13 @@ Product _producto({
     id: id,
     title: 'Producto $id',
     description: 'Descripción de prueba',
-    category: 'groceries',
+    category: 'Bebidas',
     brand: '',
     thumbnail: '',
     price: precio,
     discountPercentage: descuento,
     rating: 4.5,
     stock: stock,
-    tags: const ['prueba'],
   );
 }
 
@@ -39,12 +38,17 @@ void main() {
     test('fromJson aplica valores por defecto y calcula el precio final', () {
       final p = Product.fromJson({
         'id': 7,
-        'title': 'Leche',
-        'price': 20,
-        'discountPercentage': 10,
+        'nombre': 'Leche entera',
+        'precio': 20,
+        'descuento': 10,
+        'especificaciones': [
+          {'nombre': 'Contenido', 'valor': '1 litro'},
+        ],
       });
+      expect(p.title, 'Leche entera');
       expect(p.stock, 0);
-      expect(p.tags, isEmpty);
+      expect(p.specs.length, 1);
+      expect(p.specs.first.valor, '1 litro');
       expect(p.precioFinal, closeTo(18, 0.001));
     });
   });

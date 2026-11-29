@@ -48,7 +48,10 @@ class ProductCard extends StatelessWidget {
                       padding: const EdgeInsets.all(8),
                       child: Hero(
                         tag: 'producto-${producto.id}',
-                        child: ProductImage(url: producto.thumbnail),
+                        child: ProductImage(
+                          url: producto.thumbnail,
+                          categoria: producto.category,
+                        ),
                       ),
                     ),
                   ),

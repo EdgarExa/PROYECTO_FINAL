@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
+import 'orders_screen.dart';
 
-/// Perfil del usuario (datos obtenidos de `GET /auth/me`) y cierre de sesión.
+/// Perfil del usuario (datos de `GET /api/auth/me`), acceso al historial de
+/// pedidos y cierre de sesión.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -45,10 +47,13 @@ class ProfileScreen extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 48,
                     backgroundColor: tema.colorScheme.primaryContainer,
-                    foregroundImage: usuario.image.isNotEmpty
-                        ? NetworkImage(usuario.image)
-                        : null,
-                    child: const Icon(Icons.person, size: 48),
+                    child: Text(
+                      usuario.iniciales,
+                      style: tema.textTheme.headlineMedium?.copyWith(
+                        color: tema.colorScheme.onPrimaryContainer,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -63,15 +68,19 @@ class ProfileScreen extends StatelessWidget {
                   child: Column(
                     children: [
                       ListTile(
-                        leading: const Icon(Icons.alternate_email),
-                        title: const Text('Usuario'),
-                        subtitle: Text(usuario.username),
+                        leading: const Icon(Icons.email_outlined),
+                        title: const Text('Correo'),
+                        subtitle: Text(usuario.correo),
                       ),
                       const Divider(height: 1),
                       ListTile(
-                        leading: const Icon(Icons.email_outlined),
-                        title: const Text('Correo'),
-                        subtitle: Text(usuario.email),
+                        leading: const Icon(Icons.receipt_long_outlined),
+                        title: const Text('Mis pedidos'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const OrdersScreen()),
+                        ),
                       ),
                     ],
                   ),

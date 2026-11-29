@@ -29,7 +29,7 @@ class ProductProvider extends ChangeNotifier {
   String? get etiquetaSeleccionada => _etiqueta;
   OrdenProductos get orden => _orden;
 
-  /// Etiquetas disponibles (una por producto) para construir los filtros.
+  /// Categorías disponibles para construir los filtros.
   List<String> get etiquetas {
     final conjunto = _todos.map((p) => p.etiquetaPrincipal).toSet();
     return conjunto.toList()..sort();
@@ -41,7 +41,8 @@ class ProductProvider extends ChangeNotifier {
     final lista = _todos.where((p) {
       final coincideTexto = texto.isEmpty ||
           p.title.toLowerCase().contains(texto) ||
-          p.tags.any((t) => t.toLowerCase().contains(texto));
+          p.brand.toLowerCase().contains(texto) ||
+          p.category.toLowerCase().contains(texto);
       final coincideEtiqueta =
           _etiqueta == null || p.etiquetaPrincipal == _etiqueta;
       return coincideTexto && coincideEtiqueta;

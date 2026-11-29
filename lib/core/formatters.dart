@@ -1,15 +1,14 @@
 import 'package:intl/intl.dart';
 
-import 'constants.dart';
-
 final NumberFormat _formatoMoneda =
     NumberFormat.currency(locale: 'es_MX', symbol: r'$', decimalDigits: 2);
 
-/// Convierte un precio en dólares (como lo entrega la API) a pesos mexicanos
-/// con formato de moneda, por ejemplo `$36.00`.
-String formatearPrecio(double precioUsd) {
-  return _formatoMoneda.format(precioUsd * AppConstants.tasaUsdAMxn);
-}
+/// Da formato de moneda mexicana a un precio, por ejemplo `$36.00`.
+String formatearPrecio(double precio) => _formatoMoneda.format(precio);
+
+/// Fecha y hora en formato día/mes/año, por ejemplo `28/11/2026 14:35`.
+String formatearFecha(DateTime fecha) =>
+    DateFormat('dd/MM/yyyy HH:mm').format(fecha);
 
 /// Devuelve el texto con la primera letra en mayúscula.
 String capitalizar(String texto) {
