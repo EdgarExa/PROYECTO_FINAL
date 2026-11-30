@@ -173,27 +173,31 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ),
       );
     }
-
     final productos = provider.productos;
-    // Columnas según el ancho: 1 en pantallas muy angostas, 2 en teléfonos
-    // y más en pantallas anchas (tableta, navegador).
-    final ancho = MediaQuery.sizeOf(context).width;
-    final columnas =
-        ancho < 340 ? 1 : (ancho / 190).floor().clamp(2, 6).toInt();
-    return RefreshIndicator(
-      onRefresh: provider.cargarProductos,
-      child: GridView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columnas,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          mainAxisExtent: 270,
-        ),
-        itemCount: productos.length,
-        itemBuilder: (_, i) => ProductCard(producto: productos[i]),
-      ),
+    // Las columnas se calculan con el ancho real disponible para la lista
+    // (LayoutBuilder), no con el de toda la ventana. Así se respeta el
+    // límite de 480 px que main.dart aplica en navegador y escritorio.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ancho = constraints.maxWidth;
+        final columnas =
+            ancho < 340 ? 1 : (ancho / 190).floor().clamp(2, 6).toInt();
+        return RefreshIndicator(
+          onRefresh: provider.cargarProductos,
+          child: GridView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(12),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columnas,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: 270,
+            ),
+            itemCount: productos.length,
+            itemBuilder: (_, i) => ProductCard(producto: productos[i]),
+          ),
+        );
+      },
     );
   }
 }
