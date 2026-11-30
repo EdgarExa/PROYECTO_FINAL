@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/formatters.dart';
 import '../providers/auth_provider.dart';
 import '../providers/orders_provider.dart';
+import '../widgets/ancho_legible.dart';
 
 /// Historial de pedidos del usuario (`GET /api/pedidos`).
 class OrdersScreen extends StatefulWidget {
@@ -94,7 +95,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mis pedidos')),
-      body: cuerpo,
+      body: AnchoLegible(child: cuerpo),
     );
   }
 }
