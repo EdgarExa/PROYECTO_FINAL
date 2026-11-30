@@ -7,7 +7,7 @@ import '../providers/cart_provider.dart';
 import 'product_image.dart';
 
 /// Fila del carrito con controles para cambiar la cantidad o quitar el producto.
-/// Deslizar hacia la izquierda también elimina la línea.
+/// Deslizar hacia la izquierda también elimina la línea, con opción de deshacer.
 class CartItemTile extends StatelessWidget {
   const CartItemTile({super.key, required this.item});
 
@@ -28,7 +28,20 @@ class CartItemTile extends StatelessWidget {
         padding: const EdgeInsets.only(right: 20),
         child: Icon(Icons.delete, color: tema.colorScheme.onError),
       ),
-      onDismissed: (_) => carrito.eliminar(producto.id),
+      onDismissed: (_) {
+        final cantidad = item.quantity;
+        carrito.eliminar(producto.id);
+        // Aviso con opción de deshacer por si se deslizó sin querer.
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text('Se quitó ${producto.title} del carrito'),
+            action: SnackBarAction(
+              label: 'Deshacer',
+              onPressed: () => carrito.agregar(producto, cantidad: cantidad),
+            ),
+          ));
+      },
       child: ListTile(
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
