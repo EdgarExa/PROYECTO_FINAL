@@ -18,6 +18,21 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
+  /// Controla el texto del buscador para poder borrarlo desde código.
+  final TextEditingController _busquedaCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _busquedaCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Borra el texto del buscador y quita la categoría seleccionada.
+  void _limpiarFiltros(ProductProvider provider) {
+    _busquedaCtrl.clear();
+    provider.limpiarFiltros();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,11 +77,22 @@ class _CatalogScreenState extends State<CatalogScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
+              controller: _busquedaCtrl,
               onChanged: provider.establecerBusqueda,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Buscar producto',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
                 isDense: true,
+                suffixIcon: _busquedaCtrl.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Borrar búsqueda',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _busquedaCtrl.clear();
+                          provider.establecerBusqueda('');
+                        },
+                      ),
               ),
             ),
           ),
@@ -122,7 +148,30 @@ class _CatalogScreenState extends State<CatalogScreen> {
       );
     }
     if (cantidad == 0) {
-      return const Center(child: Text('No se encontraron productos'));
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.search_off, size: 56),
+              const SizedBox(height: 12),
+              const Text(
+                'No se encontraron productos',
+                textAlign: TextAlign.center,
+              ),
+              if (provider.hayFiltros) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => _limpiarFiltros(provider),
+                  icon: const Icon(Icons.filter_alt_off),
+                  label: const Text('Limpiar filtros'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
     }
 
     final productos = provider.productos;
