@@ -7,7 +7,7 @@ class CartItem {
   final Product product;
   final int quantity;
 
-  /// Importe de la línea (precio con descuento por cantidad), en dólares.
+  /// Importe de la línea en pesos mexicanos (precio con descuento por cantidad).
   double get subtotal => product.precioFinal * quantity;
 
   CartItem copyWith({int? quantity}) {

@@ -18,6 +18,21 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
+  /// Controla el texto del buscador para poder borrarlo desde código.
+  final TextEditingController _busquedaCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _busquedaCtrl.dispose();
+    super.dispose();
+  }
+
+  /// Borra el texto del buscador y quita la categoría seleccionada.
+  void _limpiarFiltros(ProductProvider provider) {
+    _busquedaCtrl.clear();
+    provider.limpiarFiltros();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,11 +77,22 @@ class _CatalogScreenState extends State<CatalogScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
+              controller: _busquedaCtrl,
               onChanged: provider.establecerBusqueda,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Buscar producto',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search),
                 isDense: true,
+                suffixIcon: _busquedaCtrl.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Borrar búsqueda',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _busquedaCtrl.clear();
+                          provider.establecerBusqueda('');
+                        },
+                      ),
               ),
             ),
           ),
@@ -122,29 +148,56 @@ class _CatalogScreenState extends State<CatalogScreen> {
       );
     }
     if (cantidad == 0) {
-      return const Center(child: Text('No se encontraron productos'));
-    }
-
-    final productos = provider.productos;
-    // Columnas según el ancho: 1 en pantallas muy angostas, 2 en teléfonos
-    // y más en pantallas anchas (tableta, navegador).
-    final ancho = MediaQuery.sizeOf(context).width;
-    final columnas =
-        ancho < 340 ? 1 : (ancho / 190).floor().clamp(2, 6).toInt();
-    return RefreshIndicator(
-      onRefresh: provider.cargarProductos,
-      child: GridView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columnas,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          mainAxisExtent: 270,
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.search_off, size: 56),
+              const SizedBox(height: 12),
+              const Text(
+                'No se encontraron productos',
+                textAlign: TextAlign.center,
+              ),
+              if (provider.hayFiltros) ...[
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => _limpiarFiltros(provider),
+                  icon: const Icon(Icons.filter_alt_off),
+                  label: const Text('Limpiar filtros'),
+                ),
+              ],
+            ],
+          ),
         ),
-        itemCount: productos.length,
-        itemBuilder: (_, i) => ProductCard(producto: productos[i]),
-      ),
+      );
+    }
+    final productos = provider.productos;
+    // Las columnas se calculan con el ancho real disponible para la lista
+    // (LayoutBuilder), no con el de toda la ventana. Así se respeta el
+    // límite de 480 px que main.dart aplica en navegador y escritorio.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ancho = constraints.maxWidth;
+        final columnas =
+            ancho < 340 ? 1 : (ancho / 190).floor().clamp(2, 6).toInt();
+        return RefreshIndicator(
+          onRefresh: provider.cargarProductos,
+          child: GridView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(12),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columnas,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: 270,
+            ),
+            itemCount: productos.length,
+            itemBuilder: (_, i) => ProductCard(producto: productos[i]),
+          ),
+        );
+      },
     );
   }
 }

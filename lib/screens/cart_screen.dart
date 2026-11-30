@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/orders_provider.dart';
 import '../providers/product_provider.dart';
+import '../widgets/ancho_legible.dart';
 import '../widgets/cart_item_tile.dart';
 
 /// Carrito de compras: lista de líneas, total y confirmación del pedido.
@@ -79,6 +80,30 @@ class CartScreen extends StatelessWidget {
     );
   }
 
+  /// Pregunta antes de vaciar el carrito para evitar borrarlo por accidente.
+  Future<void> _confirmarVaciar(BuildContext context) async {
+    final carrito = context.read<CartProvider>();
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Vaciar carrito'),
+        content: Text(
+            'Se quitarán ${carrito.totalArticulos} artículos del carrito.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado == true) carrito.vaciar();
+  }
+
   @override
   Widget build(BuildContext context) {
     final carrito = context.watch<CartProvider>();
@@ -93,78 +118,80 @@ class CartScreen extends StatelessWidget {
             IconButton(
               tooltip: 'Vaciar carrito',
               icon: const Icon(Icons.delete_sweep_outlined),
-              onPressed: carrito.vaciar,
+              onPressed: () => _confirmarVaciar(context),
             ),
         ],
       ),
-      body: carrito.vacio
-          ? const Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.shopping_cart_outlined, size: 72),
-                  SizedBox(height: 12),
-                  Text('Tu carrito está vacío'),
-                ],
-              ),
-            )
-          : Column(
-              children: [
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: carrito.items.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (_, i) =>
-                        CartItemTile(item: carrito.items[i]),
-                  ),
+      body: AnchoLegible(
+        child: carrito.vacio
+            ? const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.shopping_cart_outlined, size: 72),
+                    SizedBox(height: 12),
+                    Text('Tu carrito está vacío'),
+                  ],
                 ),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: tema.colorScheme.surfaceContainerHighest,
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('Total (${carrito.totalArticulos} artículos)',
-                                style: tema.textTheme.titleMedium),
-                            Text(
-                              formatearPrecio(carrito.total),
-                              style: tema.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: tema.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: enviando
-                                ? null
-                                : () => _confirmarPedido(context),
-                            child: enviando
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                        strokeWidth: 2),
-                                  )
-                                : const Text('Confirmar pedido'),
-                          ),
-                        ),
-                      ],
+              )
+            : Column(
+                children: [
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: carrito.items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, i) =>
+                          CartItemTile(item: carrito.items[i]),
                     ),
                   ),
-                ),
-              ],
-            ),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: tema.colorScheme.surfaceContainerHighest,
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Total (${carrito.totalArticulos} artículos)',
+                                  style: tema.textTheme.titleMedium),
+                              Text(
+                                formatearPrecio(carrito.total),
+                                style: tema.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: tema.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: enviando
+                                  ? null
+                                  : () => _confirmarPedido(context),
+                              child: enviando
+                                  ? const SizedBox(
+                                      height: 20,
+                                      width: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : const Text('Confirmar pedido'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

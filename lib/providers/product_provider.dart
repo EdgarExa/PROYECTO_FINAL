@@ -27,6 +27,9 @@ class ProductProvider extends ChangeNotifier {
   String? get error => _error;
   bool get sinDatos => _todos.isEmpty;
   String? get etiquetaSeleccionada => _etiqueta;
+
+  /// Indica si hay una búsqueda o una categoría aplicada.
+  bool get hayFiltros => _busqueda.isNotEmpty || _etiqueta != null;
   OrdenProductos get orden => _orden;
 
   /// Categorías disponibles para construir los filtros.
@@ -84,6 +87,13 @@ class ProductProvider extends ChangeNotifier {
   /// Selecciona una etiqueta; si se vuelve a tocar la misma, se quita el filtro.
   void seleccionarEtiqueta(String? etiqueta) {
     _etiqueta = _etiqueta == etiqueta ? null : etiqueta;
+    notifyListeners();
+  }
+
+  /// Quita la búsqueda y el filtro de categoría para volver a ver todo.
+  void limpiarFiltros() {
+    _busqueda = '';
+    _etiqueta = null;
     notifyListeners();
   }
 

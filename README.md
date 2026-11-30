@@ -11,6 +11,7 @@ Aplicación móvil (Abarrotes Express) para una tienda de abarrotes, desarrollad
 - Carrito con persistencia local, descuentos y total.
 - Pedidos guardados en SQL Server: descuentan existencias, generan folio y aparecen en el historial "Mis pedidos".
 - Perfil de usuario y cierre de sesión.
+- Diseño responsivo: en teléfono usa barra de navegación inferior y catálogo de 2 columnas; en laptop o tableta ocupa más pantalla, muestra más columnas y un menú lateral.
 - Manejo de errores: sin conexión, tiempo agotado, credenciales inválidas, correo repetido, existencias insuficientes y sesión expirada.
 
 ## Arquitectura
@@ -20,6 +21,17 @@ App Flutter  --HTTP/JSON-->  API Node.js + Express (backend/)  -->  SQL Server (
 ```
 
 La app nunca se conecta directo a la base de datos: lo hace la API, que valida los datos, protege las rutas con token JWT y usa consultas parametrizadas.
+
+## Diseño responsivo
+
+La app se adapta al ancho de la pantalla con `LayoutBuilder`:
+
+| Ancho disponible | Navegación | Catálogo |
+|---|---|---|
+| Menos de 720 px (teléfono) | Barra inferior (`NavigationBar`) | 2 columnas |
+| 720 px o más (tableta, laptop) | Menú lateral (`NavigationRail`) | 3 a 6 columnas |
+
+La app ocupa como máximo 1200 px y el contenido de detalle, carrito, perfil y pedidos se limita a 720 px con el widget `AnchoLegible` para que no se estire. Los valores están en `lib/core/constants.dart`.
 
 ## Tecnologías y librerías
 

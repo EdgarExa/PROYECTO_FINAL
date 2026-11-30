@@ -27,7 +27,7 @@ class CartProvider extends ChangeNotifier {
   int get totalArticulos =>
       _lineas.values.fold(0, (suma, linea) => suma + linea.quantity);
 
-  /// Total a pagar en dólares (se convierte a pesos al mostrarlo).
+  /// Total a pagar en pesos mexicanos, ya con descuentos aplicados.
   double get total =>
       _lineas.values.fold(0.0, (suma, linea) => suma + linea.subtotal);
 
