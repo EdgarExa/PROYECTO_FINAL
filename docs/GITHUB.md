@@ -42,13 +42,14 @@ fix: evitar que la cantidad supere el stock
 docs: actualizar README con instrucciones de instalación
 ```
 
-## Autor
+## Integrantes
 
 | Integrante | Número de control |
 |---|---|
 | Edgar Axel Sandoval Hernández (propietario del repositorio) | 22620093 |
+| Diego Adair Nicolas Mendoza (colaborador) | 23620215 |
 
-Si en el futuro se suma otra persona: repositorio, Settings, Collaborators, Add people, escribir su usuario de GitHub y enviar la invitación.
+Para dar acceso al colaborador: repositorio, Settings, Collaborators, Add people, escribir su usuario de GitHub y enviar la invitación. El colaborador la acepta desde su correo o desde github.com/notifications.
 
 ## Resolución de conflictos
 

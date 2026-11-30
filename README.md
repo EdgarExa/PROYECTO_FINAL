@@ -119,6 +119,7 @@ El flujo de ramas, convenciones de commits y revisión de código está descrito
 | Nombre | Número de control |
 |---|---|
 | Edgar Axel Sandoval Hernández | 22620093 |
+| Diego Adair Nicolas Mendoza | 23620215 |
 
 ## Licencia
 
