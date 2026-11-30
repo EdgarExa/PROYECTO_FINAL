@@ -79,6 +79,30 @@ class CartScreen extends StatelessWidget {
     );
   }
 
+  /// Pregunta antes de vaciar el carrito para evitar borrarlo por accidente.
+  Future<void> _confirmarVaciar(BuildContext context) async {
+    final carrito = context.read<CartProvider>();
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Vaciar carrito'),
+        content: Text(
+            'Se quitarán ${carrito.totalArticulos} artículos del carrito.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado == true) carrito.vaciar();
+  }
+
   @override
   Widget build(BuildContext context) {
     final carrito = context.watch<CartProvider>();
@@ -93,7 +117,7 @@ class CartScreen extends StatelessWidget {
             IconButton(
               tooltip: 'Vaciar carrito',
               icon: const Icon(Icons.delete_sweep_outlined),
-              onPressed: carrito.vaciar,
+              onPressed: () => _confirmarVaciar(context),
             ),
         ],
       ),
