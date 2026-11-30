@@ -53,13 +53,16 @@ class TiendaAbarrotesApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.claro,
         home: const AuthGate(),
-        // En pantallas anchas (navegador, escritorio) la app se muestra como
-        // una columna de teléfono centrada. En un teléfono real no cambia nada.
+        // Diseño responsivo: en teléfono la app ocupa toda la pantalla; en
+        // laptop o tableta usa hasta AppConstants.anchoMaximoApp y queda
+        // centrada. Cada pantalla se acomoda al ancho que recibe (más
+        // columnas en el catálogo, menú lateral, contenido centrado).
         builder: (context, child) => ColoredBox(
           color: const Color(0xFFE5E7EB),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
+              constraints:
+                  const BoxConstraints(maxWidth: AppConstants.anchoMaximoApp),
               child: child,
             ),
           ),
